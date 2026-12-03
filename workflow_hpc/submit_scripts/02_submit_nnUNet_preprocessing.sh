@@ -20,7 +20,7 @@ source /home/phalempi/venv310/bin/activate # modify with your paths
 export nnUNet_raw="/work/phalempi/nnUNet_raw"
 export nnUNet_preprocessed="/work/phalempi/nnUNet_preprocessed"
 
-## Run inference with nnUNet native command
+## Run experiment planning and preprocessing with nnUNet native command
 nnUNetv2_plan_and_preprocess -d 777 -c 3d_fullres -np 8 -npfp 8
 
 ## Planning experiment with new ResEnc Presets using target GPU memory! 

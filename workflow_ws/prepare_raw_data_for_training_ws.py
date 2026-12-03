@@ -12,9 +12,8 @@ from make_annotations import read_metadata
 
 from __path__ import PATH_nnUNet_raw, input_dir_images, input_dir_masks
 
-# ---------------------------------------------------------------------------
 # .tif -> .nii.gz conversion, done directly in Python (no ImageJ)
-# ---------------------------------------------------------------------------
+
 def _resolution_to_spacing(res_value) -> float:
     """
     Convert a TIFF XResolution/YResolution tag value (pixels-per-unit) to a
@@ -57,9 +56,9 @@ def extract_spacing_from_tif(tif: tifffile.TiffFile) -> tuple:
     unit = ij_meta.get("unit", "unknown")
 
     print(
-        f"  Spacing from tif metadata: x={x_spacing}, y={y_spacing}, "
-        f"z={z_spacing} (unit: {unit})"
-    )
+        f"  Spacing from tif metadata: x={x_spacing:.2f}, y={y_spacing:.2f}, "
+        f"z={z_spacing:.2f} (unit: {unit})"
+    ) 
 
     return x_spacing, y_spacing, z_spacing
 
@@ -206,7 +205,6 @@ if __name__ == "__main__":
         mask_name = os.path.splitext(os.path.basename(mask_tif_file))[0] # returns image_ID without extension
 
         img_tif_file = get_img_file(mask_name, img_tif_files, img_file_postfix)
-        print(img_tif_file)
 
         if img_tif_file is None:
             print(f"ERROR: No Image file was found for {mask_tif_file}\n       Skipping {mask_tif_file}")

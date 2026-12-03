@@ -1,5 +1,4 @@
 import glob
-import os
 from pathlib import Path
 from os.path import join
 from nnunetv2.dataset_conversion.generate_dataset_json import generate_dataset_json

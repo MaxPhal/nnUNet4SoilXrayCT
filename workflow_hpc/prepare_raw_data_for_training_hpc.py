@@ -190,7 +190,7 @@ if __name__ == "__main__":
     min_idx, max_idx = np.min(mask_data), np.max(mask_data)
     if min_idx < 0 or max_idx >= num_classes:
         print(f"WARNING: Index ERROR in file: {args.an} - min={min_idx} max={max_idx}")
-        print(f"         The corresponding Voxels will be ignored")
+        print(f"         Voxels will values > num_classes will be ignored")
 
     # check which slices contain labeled data and crop accordingly
     _, _, z = np.where(mask_data != 0)

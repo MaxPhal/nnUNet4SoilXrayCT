@@ -19,7 +19,7 @@ source /home/phalempi/venv310/bin/activate # modify with your paths
 cd /home/phalempi/nnUNet4SoilXrayCT/workflow_hpc/
 
 ## retrieve file paths from __path__.py (in pwd)
-input_dir_images=/home/maxph/data/to_predict_tif
+input_dir_images=/home/phalempi/data/to_predict_tif
 
 # Initialize an empty list
 file_list=()
@@ -33,4 +33,4 @@ for file in "$input_dir_images"/*; do
 done
 
 ## Prepare raw data /!\ modify input args
-python convert_and_split_for_inference_hpc.py -i "$input_dir_images"/"${file_list[$SLURM_ARRAY_TASK_ID]}" -o /home/phalempi/data/to_predict_splits
+python convert_and_split_for_inference_hpc.py -i "$input_dir_images"/"${file_list[$SLURM_ARRAY_TASK_ID]}" -o /home/phalempi/data/to_predict_splits -s 8 -m /work/phalempi//nnUNet_results/Dataset777_GCEF/nnUNetTrainer_betterIgnoreSampling__nnUNetResEncUNetPlans_M40G__3d_fullres

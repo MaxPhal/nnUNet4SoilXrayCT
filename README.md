@@ -27,7 +27,7 @@ Before getting down to business, let´s define a few terms to avoid potential co
 - Image crops: an image that was cropped from a bigger image (in terms of size). "Subvolumes" or "cutouts" are synonyms of "image crops". 
 
 # Workflow introduction  
-Our original workflow is located in the folder "workflow_ws" of this repository, where "ws" refers to "WorkStation". This refers to the fact that the preprocessing and postprocessing steps are performed on a workstation. In version 1.3.0, we modified the original workflow so that all steps can be performed on a high performance computing cluster. This HPC-only workflow is located in the folder "workflow_hpc" of this repository. Both workflows do essentially the same thing but the latter is much faster. However, they might require different skills in programming and knowledge of scientific computing. If you are new to Python, nnUNet and HPC in general, it is probably good if you start working wit the original workflow. At the end of the repository, the HPC-only workflow is briefly detailed.
+Our original workflow is located in the folder "workflow_ws" of this repository, where "ws" refers to "WorkStation". This refers to the fact that the preprocessing and postprocessing steps are performed on a workstation. In version 1.3.0, we modified the original workflow so that all steps can be performed on a high performance computing cluster. This HPC-only workflow is located in the folder "workflow_hpc" of this repository. Both workflows do essentially the same thing but the latter is much faster. However, they might require different skills in programming and knowledge of scientific computing. If you are new to Python, nnUNet and HPC in general, it is probably good if you start working with the original workflow. At the end of the repository, the HPC-only workflow is briefly detailed.
 
 # Original workflow (folder: workflow_ws)
  The original workflow includes several crucial steps such as image annotation, conversion, preprocessing, model training, inference and analysis of the output data (Figure 1). The workflow is written in Python. It uses several scripts (steps in italic font on figure 1) that create annotations and convert the images to nnUNet-friendly formats, before processing using the native nnUNet pipeline (steps in bold font on figure 1). 
@@ -44,7 +44,7 @@ If your university or research institution does not offer access to a HPC cluste
 
 # 1.  Set dataset info and file paths
 # 1.1.  Modify dataset_info.json
-The first step of the workflow is to provide some parameters and informations in the ```dataset_info.json``` file. In this file, set the TaskID as any three digit number of your choice, choose a meaningul name for your dataset and a normalization method (more on that later in the documentation, for now you can leave it as is). Set the labels according to the classes of interest that you want to segment. Finally, set a RGB code that defines how each class will be displayed during the annotation of your images. Below, we show the class definition that we used for the Dataset 1 (see our [publication](https://doi.org/10.1016/j.geoderma.2025.117321) for more information).
+The first step of the workflow is to provide some parameters and informations in the ```dataset_info.json``` file (located workflow_hpc or workflow_ws depending on the workflow you are using). In this file, set the TaskID as any three digit number of your choice, choose a meaningul name for your dataset and a normalization method (more on that later in the documentation, for now you can leave it as is). Set the labels according to the classes of interest that you want to segment. Finally, set a RGB code that defines how each class will be displayed during the annotation of your images. Below, we show the class definition that we used for the Dataset 1 (see our [publication](https://doi.org/10.1016/j.geoderma.2025.117321) for more information).
 
 ````python 
 {   "TaskID": 777, 
@@ -78,9 +78,16 @@ The first step of the workflow is to provide some parameters and informations in
 ````
 It is important to note that the label "0" should always be the class "ToPredict" (i.e., not annotated). Once this is done, we can start preparing some ground truth data.
 
-### 1.2. Adapt __path__.py
-Open the ``__path__.py`` file (from this repository) with a text editor and adapt the paths according to your local installations. You have to define the four following paths: 
-1) the path to the nnUNet_raw folder (same as you set as an environment variable during the nnUNet installation)
+### 1.2. Create folders
+First, we need to create folders that you will contain our data. We create:
+1) a folder called "grayscale". This is the folder in which you will store your input grayscale data.
+2) a folder called "annotations". This is the folder where your annotations will be saved.
+3) a folder called "nnUNet_raw" that you will contain the results of conversion from .tif to .nii (more on that later)
+4) a folder called "nnUNet_preprocessed" that you will contain the results of the nnUNet native preprocessing pipeline (more on that later).
+
+### 1.3. Adapt __path__.py
+Open the ``__path__.py`` file (from this repository) with a text editor and adapt the paths according to your local installations. You have to define the three following paths: 
+1) the path folder to the "nnUNet_raw" folder. 
 2) the path to the images of your training data (input_dir_images) # IMPORTANT: images should be in 3D stack .tif format
 3) the path to your annotations (input_dir_masks) # IMPORTANT: annotations should already be in 3D stack .tif format if you used `make_annotations.py` to generate the annotations
 
@@ -94,11 +101,11 @@ Miniforge is a lightweight version of Anaconda that helps install and manage Pyt
 ### 2.1.2. Create a virtual environment 
 When working with Python, we often rely on various plugins and software libraries that need to be well-organized. One effective way to manage them is by using Conda environments. A Conda environment functions like a virtual workspace or isolated system, accessible through the terminal. Softwares installed within one Conda environment remain separate and may not be available in others. Please use the following command in your Miniforge terminal to create a virtual environment.
 ````shell
-mamba create -n venv-napari python=3.11
+conda create -n venv-napari python=3.11
 ````
 If you wish, replace "venv-napari" by any name you want to give to your virtual environment. Choose a name that is meaningful and easy to remember as you are likely to use it often.  Make sure to activate your virtual environment before proceeding with further installations:
 ````shell
-mamba activate venv-napari
+conda activate venv-napari
 ````
 Then set your working directory to the folder containing the python scripts of this repository.
 
@@ -109,7 +116,7 @@ cd /path/to/the/folder/nnUNet4SoilXrayCT
 ### 2.1.3. Install devbio-napari 
 Napari is an open-source tool for viewing and analyzing large 2D and 3D images, commonly used in scientific research. It provides an interactive, user-friendly interface for exploring image data, making annotations, and applying analysis techniques. What we love so much about Napari is that it is scriptable which makes it really easy to work with. We recommend devbio-napari, a distribution of [Napari](https://github.com/haesleinhuepf/devbio-napari) with a set of plugins for bioimage analysis. In our workflow, we used Napari to annotate images. Use the following command in your Miniforge terminal to install devbio-napari.
 ````shell
-mamba install devbio-napari pyqt -c conda-forge
+mamba install devbio-napari===0.8.1 pyqt -c conda-forge
 ````
 ## 2.2. Image selection
 To create representative ground truth datasets, it is important to select subvolumes that contain the classes of interests (defined previously in ``dataset_info.json``). Due to the spatial and temporal heterogeneity of soil constituents, it is unlikely that all classes will be present within one single image. Therefore, we recommend selecting subvolumes so that all classes of interests are present in the whole training datasets at least once (but they can be absent in some images). We recommend preparing image cutouts having the same x-y extent as the original image but only 300 slices in the z-direction. This allows to work with small images while still capturing classes of interests in 3D representatively.
@@ -142,30 +149,33 @@ Unfortunately, devbio-napari and nnUNet cannot be installed in the same virtual 
 ````shell
 mamba create -n venv-nnunet python=3.11 && conda activate venv-nnunet
 ````
-### 3.1.2. Install git
+<!-- ### 3.1.2. Install git
 Git is a version control system that helps track changes in code and collaborate on projects. Git can also be used to download code as it allows users to clone repositories from remote servers (e.g., GitHub, GitLab, Bitbucket). Here, we are using git to download the nnUNet repository from GitHub. To install git, type the following command in your terminal.
 ````shell
 conda install git
-````
-### 3.1.3. Install nnUNet
-nnUNet is a self-configuring deep learning framework for medical image segmentation. It automatically adapts to new datasets by optimizing preprocessing, network architecture, and training settings, making it a powerful and user-friendly tool for segmentation tasks. More information on nnUNet can be found [here](https://github.com/MIC-DKFZ/nnUNet/blob/master/documentation/installation_instructions.md#installation-instructions). To install nnUNet, enter the following commands: 
+```` 
+
+Note: git installs latest branch of the master, which became incompatible with our Custom trainer
+-->
+
+### 3.1.2. Install nnUNet
+nnUNet is a self-configuring deep learning framework for medical image segmentation. It automatically adapts to new datasets by optimizing preprocessing, network architecture, and training settings, making it a powerful and user-friendly tool for segmentation tasks. More information on nnUNet can be found [here](https://github.com/MIC-DKFZ/nnUNet/blob/master/documentation/installation_instructions.md#installation-instructions). To install nnUNet, navigate to a convenient location outside of your workflow_hpc/ws folder before downloading & installing nnUNet. Then enter the following command: 
 ````shell
-git clone https://github.com/MIC-DKFZ/nnUNet.git
-cd nnUNet
-pip3 install -e .
+pip install nnunetv2==2.8.0
 ````
-After installing nnUNet, create some folders named "nnUNet_raw" and "nnUNet_preprocessed". After creating the folders, set them as environmental variables using the following commands in your Miniforge
+Here, we use the version 2.8.0 as it is the one comptatible with our customized sampling strategy (see section 3.1.3). After installing nnUnet, set the nnUNet_raw and nnUNet_preprocessed as environmental variables using the following commands in your Miniforge: 
+
 terminal: 
 ````shell
-set nnUNet_raw = your/path/to/nnUNet_raw
-set nnUNet_preprocessed = your/path/to/nnUNet_preprocessed
+set nnUNet_raw=your/path/to/nnUNet_raw
+set nnUNet_preprocessed=your/path/to/nnUNet_preprocessed
 ````
 
-### 3.1.4. Install custom nnUNet trainer
-The custom nnUNetTrainer trainer modifies the standard nnU-Net training pipeline to use a custom dataloader designed to improve sampling in datasets with sparsely annotated voxels. It replaces the standard dataloader with nnUNetDataLoaderBetterIgnoreSampling, allowing customized sampling of training patches based on bounding boxes. To install the custom nnUNet trainer, put the nnUNetTrainer_betterIgnoreSampling.py (in the Utilities folder of this repository) into nnunet/nnunetv2/training/nnUNetTrainer/variants/sampling/
+### 3.1.3. Install custom nnUNet trainer
+The custom nnUNetTrainer modifies the standard nnU-Net training pipeline to use a custom dataloader designed to improve sampling in datasets with sparsely annotated voxels. It replaces the standard dataloader with nnUNetDataLoaderBetterIgnoreSampling, allowing customized sampling of training patches based on bounding boxes. To install the custom nnUNet trainer, put the nnUNetTrainer_betterIgnoreSampling.py (in the Utilities folder of this repository) into nnunet/nnunetv2/training/nnUNetTrainer/variants/sampling/. Note that the version of our custom trainer is (currently) only compatible with nnunetv2<=2.8.0.
 
 ## 3.2. Prepare raw data
-This step takes the image and annotation files from two given folders, processes them and saves them as .nii.gz in the nnUNet_raw folder. Here, you have to keep in mind that our workflow_ws works in a "folder-based" manner. This means that all images should be in one folder and all annotations should be in another one. 
+This step takes the image and annotation files, processes them and saves them as .nii.gz in the nnUNet_raw folder. Here, you have to keep in mind that our workflow_ws works in a "folder-based" manner. This means that all images should be in one folder and all annotations should be in another one. 
 
 Data conversion entails converting the input files to .nii.gz, handling the ignore label in the annotations, cropping images and annotations to the relevant parts, normalizing the image crops and putting everything into the nnUNet format (adhering to nnUNets naming conventions of folders and files). During this step, data is normalized according to three possible methods:
 
@@ -178,6 +188,7 @@ You can set the appropriate method in the ```dataset_info.json``` file. Once thi
 ````shell
 python prepare_raw_data_for_training_ws.py
 ````
+Note that this script should be run from your venv-nnunet environment. 
 
 ## 3.3. Preprocessing and planing
 The preprocessing and experiment planing are default steps in the native nnUNet pipeline. These steps use the data from nnUNet_raw, processe them and save them in the nnUNet_preprocessed folder. Depending on your data, this can take a while and consume a lot of RAM. You can run the preprocessing with the following command.
@@ -215,7 +226,7 @@ While requesting resources from your cluster, you have to bear in mind a few asp
 
 ## 4.5. Setting up your HPC Cluster
 ### 4.5.1. Setting  up a virtual environment
-Because we are now physically using another computer (the cluster), we have to create (again) a new virtual environment for nnUNet. Note that nnUNet (version 2.7.0) requires at least Python 3.10. Depending on the Python version used by default on your cluster, you might need to force it to use Python 3.10 or higher. On the EVE cluster, this is done with the following command. 
+Because we are now physically using another computer (the cluster), we have to create (again) a new virtual environment for nnUNet. Note that nnUNet (version 2.8.0) requires at least Python 3.10. Depending on the Python version used by default on your cluster, you might need to force it to use Python 3.10 or higher. On the EVE cluster, this is done with the following command. 
 
 ````shell
 module load foss/2022b Python/3.10.8
@@ -239,7 +250,7 @@ pip3 install torch torchvision torchaudio --index-url https://download.pytorch.o
 Note that, here, we install an older PyTorch version (compatible with the CUDA platform 11.7). More recent versions of CUDA are currently available, however we have not yet tried them on the EVE cluster.
 
 ### 4.5.3. Install nnUNet
-To install nnUNet, please repeat the operation described at the section 3.1.3. 
+To install nnUNet, please repeat the operation described at the section 3.1.2. 
 
 ### 4.5.4. Moving your files to the HPC cluster
 Once nnUNet is installed, you can move the nnUNet_preprocessed folder (created on your local machine, see section 3.3) can be moved to a directory of your choice on your cluster. 
@@ -399,9 +410,9 @@ If everything ran smoothly, you should now have nnUNet predictions for your data
 We hope you found this repository helpful. If so, do not forget to cite us to acknowledge the efforts put in writing this repository. Feel free to reach out if you want to share your experience using nnUNet on your X-ray CT images of soil samples. 
 
 # HPC-only workflow (folder: workflow_hpc)
-If you reading this section, you most likely have some experience in programming that allows you to understand what´s going on the scripts, without needing lengthy and detailed description as in the content above. Taking this for granted, this HPC-only section will be accordingly kept short.
+If you reading this section, you most likely have some experience in programming that allows you to understand what´s going on in the scripts, without needing lengthy and detailed description as in the content above. Taking this for granted, this HPC-only section will be accordingly kept short.
 
-We wrote the present workflow for two main reasons. The first is that not everyone has access to a decent workstation with a lot of RAM (>100GB); however most universities have an HPC for scientific computing. The second was an increase in computing speed. In fact, with the HPC-only workflow, processes run in "image-based" manner, and not in a "folder-based" such as in the workflow_ws. This drastically increases the computing because processes run in parallel on each images individually. To achieve this, we will use so-called array jobs (see section 5). 
+We wrote the present workflow for three reasons. The first is that not everyone has access to a decent workstation with a lot of RAM (>100GB); however most universities have an HPC for scientific computing. The second is a drastic increase in computing speed. In fact, with the HPC-only workflow, processes run in "image-based" manner, and not in a "folder-based" such as in the workflow_ws. This drastically increases the computing speed because processes run in parallel on each images individually. To achieve this, we will use so-called array jobs (see section 5). The third reason is that it gets tiring at some point to transfer files back and forth from your local machine to the cluster.
 
 After having performed the necessary installations (see section 4.5), go to the folder "/workflow_hpc/submit_scripts/" and submit the shell scripts sequentially according to the numbering scheme in the filenames.
 

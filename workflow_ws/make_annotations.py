@@ -1,7 +1,5 @@
 import numpy as np
 import tifffile as tiff
-from skimage.filters import threshold_otsu
-import napari
 from os.path import join
 import argparse
 import json
@@ -31,6 +29,7 @@ def load_annotations(output_path, sample_id):
     return saved_annotations
 
 def apply_threshold(grayscale_data):
+    from skimage.filters import threshold_otsu
     middle_index = grayscale_data.shape[0] // 2 - 1
     middle_slice = grayscale_data[middle_index]
     otsu_thresh = threshold_otsu(grayscale_data)
@@ -48,6 +47,7 @@ def normalize_colors(metadata):
     return color_dict
 
 def visualize_data(grayscale_data, annotations, color_dict):
+    import napari
     viewer = napari.Viewer()
     viewer.add_image(grayscale_data, name='Grayscale data')
     label_layer = viewer.add_labels(

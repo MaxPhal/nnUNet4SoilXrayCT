@@ -4,8 +4,6 @@
 #SBATCH --output=/work/%u/%x-%A-%a.log
 #SBATCH --time=90
 #SBATCH --mem-per-cpu=18G
-#SBATCH --mail-type=BEGIN,END
-#SBATCH -G nvidia-a100:1
 
 ## Loading Python 3.10.8 
 module load foss/2022b Python/3.10.8

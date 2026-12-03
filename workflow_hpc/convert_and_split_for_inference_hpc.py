@@ -287,7 +287,7 @@ if __name__ == "__main__":
             "Warning: No model_path was given, default patch_size and target_spacing "
             "are taken, for exact values give the model path"
         )
-        patch_size = [256, 256, 80]
+        patch_size = [256, 256, 80] # patch size needs to be given as X,Y
         target_spacing = [0.019, 0.019, 0.019]
 
     print(f"Model Parameters:")
